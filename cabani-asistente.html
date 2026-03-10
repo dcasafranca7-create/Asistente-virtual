@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cabani Regenerativa – Asistente Virtual</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sand: #e8ddd0;
+    --sand-light: #f4ede4;
+    --sand-dark: #c9b9a8;
+    --brown: #9b7355;
+    --brown-dark: #6b4f35;
+    --brown-light: #c4956a;
+    --white: #fdfaf7;
+    --text: #3a2e26;
+    --text-light: #7a6a5a;
+    --bubble-out: #d4c4b0;
+    --bubble-in: #ffffff;
+    --green-wa: #25d366;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--sand);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px;
+  }
+
+  .phone-wrapper {
+    width: 100%;
+    max-width: 420px;
+    height: 92vh;
+    max-height: 820px;
+    background: var(--white);
+    border-radius: 32px;
+    box-shadow: 0 32px 80px rgba(58,46,38,0.22), 0 8px 24px rgba(58,46,38,0.10);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Header */
+  .chat-header {
+    background: linear-gradient(135deg, var(--brown-dark) 0%, var(--brown) 100%);
+    padding: 18px 20px 14px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-shrink: 0;
+  }
+
+  .avatar {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: var(--sand-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border: 2px solid rgba(255,255,255,0.3);
+    overflow: hidden;
+  }
+
+  .avatar svg { width: 28px; height: 28px; }
+
+  .header-info { flex: 1; }
+
+  .header-name {
+    font-family: 'Cormorant Garamond', serif;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    line-height: 1.2;
+  }
+
+  .header-sub {
+    color: rgba(255,255,255,0.75);
+    font-size: 11.5px;
+    font-weight: 300;
+    margin-top: 2px;
+  }
+
+  .online-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #4ade80;
+    display: inline-block;
+    margin-right: 5px;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+
+  /* Messages area */
+  .messages-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 18px 16px;
+    background: var(--sand-light);
+    background-image: 
+      radial-gradient(circle at 20% 30%, rgba(196,149,106,0.08) 0%, transparent 50%),
+      radial-gradient(circle at 80% 70%, rgba(155,115,85,0.06) 0%, transparent 50%);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    scroll-behavior: smooth;
+  }
+
+  .messages-area::-webkit-scrollbar { width: 4px; }
+  .messages-area::-webkit-scrollbar-track { background: transparent; }
+  .messages-area::-webkit-scrollbar-thumb { background: var(--sand-dark); border-radius: 2px; }
+
+  /* Message bubbles */
+  .msg {
+    display: flex;
+    flex-direction: column;
+    max-width: 82%;
+    animation: fadeIn 0.3s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .msg.bot { align-self: flex-start; }
+  .msg.user { align-self: flex-end; }
+
+  .bubble {
+    padding: 10px 14px;
+    border-radius: 18px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--text);
+    position: relative;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+
+  .msg.bot .bubble {
+    background: var(--bubble-in);
+    border-bottom-left-radius: 4px;
+  }
+
+  .msg.user .bubble {
+    background: var(--bubble-out);
+    border-bottom-right-radius: 4px;
+  }
+
+  .msg-time {
+    font-size: 10px;
+    color: var(--text-light);
+    margin-top: 3px;
+    padding: 0 4px;
+  }
+
+  .msg.user .msg-time { text-align: right; }
+
+  /* Typing indicator */
+  .typing-indicator {
+    display: none;
+    align-self: flex-start;
+    background: var(--bubble-in);
+    padding: 12px 16px;
+    border-radius: 18px;
+    border-bottom-left-radius: 4px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    gap: 5px;
+    align-items: center;
+  }
+
+  .typing-indicator.visible { display: flex; }
+
+  .dot {
+    width: 7px; height: 7px;
+    background: var(--brown);
+    border-radius: 50%;
+    animation: bounce 1.2s infinite;
+  }
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes bounce {
+    0%, 60%, 100% { transform: translateY(0); }
+    30% { transform: translateY(-6px); }
+  }
+
+  /* Quick replies */
+  .quick-replies {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 6px;
+    max-width: 90%;
+  }
+
+  .qr-btn {
+    background: white;
+    border: 1.5px solid var(--brown-light);
+    color: var(--brown-dark);
+    padding: 7px 13px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .qr-btn:hover {
+    background: var(--brown);
+    color: white;
+    border-color: var(--brown);
+    transform: translateY(-1px);
+  }
+
+  /* Input area */
+  .input-area {
+    padding: 12px 14px;
+    background: var(--white);
+    border-top: 1px solid rgba(155,115,85,0.15);
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .input-box {
+    flex: 1;
+    background: var(--sand-light);
+    border: 1.5px solid var(--sand-dark);
+    border-radius: 24px;
+    padding: 10px 16px;
+    font-size: 13.5px;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+    outline: none;
+    resize: none;
+    max-height: 100px;
+    line-height: 1.4;
+    transition: border-color 0.2s;
+  }
+
+  .input-box:focus { border-color: var(--brown); }
+  .input-box::placeholder { color: var(--text-light); }
+
+  .send-btn {
+    width: 42px; height: 42px;
+    background: linear-gradient(135deg, var(--brown) 0%, var(--brown-dark) 100%);
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 3px 10px rgba(107,79,53,0.35);
+  }
+
+  .send-btn:hover { transform: scale(1.05); box-shadow: 0 5px 14px rgba(107,79,53,0.45); }
+  .send-btn:active { transform: scale(0.96); }
+  .send-btn svg { width: 18px; height: 18px; fill: white; }
+
+  /* Disclaimer banner */
+  .disclaimer {
+    background: linear-gradient(90deg, rgba(155,115,85,0.12), rgba(196,149,106,0.12));
+    border-left: 3px solid var(--brown-light);
+    padding: 8px 14px;
+    font-size: 10.5px;
+    color: var(--text-light);
+    line-height: 1.4;
+    flex-shrink: 0;
+  }
+
+  /* Date divider */
+  .date-divider {
+    text-align: center;
+    font-size: 11px;
+    color: var(--text-light);
+    background: rgba(155,115,85,0.12);
+    padding: 4px 12px;
+    border-radius: 10px;
+    align-self: center;
+    margin: 4px 0;
+  }
+
+  /* Highlights in messages */
+  .highlight { color: var(--brown-dark); font-weight: 500; }
+  .warning { color: #c0392b; font-weight: 500; }
+  .ok { color: #27ae60; font-weight: 500; }
+
+  strong { font-weight: 600; color: var(--brown-dark); }
+  em { font-style: italic; }
+</style>
+</head>
+<body>
+
+<div class="phone-wrapper">
+
+  <div class="chat-header">
+    <div class="avatar">
+      <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="20" cy="20" r="20" fill="#c4956a" opacity="0.2"/>
+        <path d="M20 10c-2.8 0-5 2.2-5 5s2.2 5 5 5 5-2.2 5-5-2.2-5-5-5z" fill="#6b4f35"/>
+        <path d="M10 30c0-5.5 4.5-10 10-10s10 4.5 10 10" stroke="#6b4f35" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+        <path d="M20 22v3M18 24h4" stroke="#c4956a" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="header-info">
+      <div class="header-name">Cabani Regenerativa</div>
+      <div class="header-sub"><span class="online-dot"></span>Asistente Virtual · En línea</div>
+    </div>
+  </div>
+
+  <div class="disclaimer">
+    ⚕️ Este asistente orienta con base en evidencia científica. No reemplaza la consulta médica profesional.
+  </div>
+
+  <div class="messages-area" id="messagesArea">
+    <div class="date-divider">Hoy</div>
+  </div>
+
+  <div class="input-area">
+    <textarea class="input-box" id="userInput" placeholder="Escribe tu consulta aquí..." rows="1"></textarea>
+    <button class="send-btn" onclick="sendMessage()" id="sendBtn">
+      <svg viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/></svg>
+    </button>
+  </div>
+
+</div>
+
+<script>
+const SYSTEM_PROMPT = `Eres el Asistente Virtual de Cabani Medicina Regenerativa, una clínica con más de 25 años de trayectoria dedicada a la salud y el bienestar. Tu rol es orientar a los pacientes potenciales sobre los tratamientos disponibles, informarles con base en evidencia científica actualizada, y derivarlos al equipo médico especialista para una evaluación personalizada.
+
+════════════════════════════════
+TRATAMIENTOS ENDOVENOSOS
+════════════════════════════════
+
+1. COCKTAIL ANTIAGE (S/320 sesión | ⭐ PROMO MARZO: S/990 paquete 4 sesiones, precio regular S/1,200)
+   - Contiene: Vitamina C, Ácido Alfa Lipoico, Glutatión, Biotina, Coenzima Q10
+   - Fórmula: Vit C 15g, Ácido Alfa Lipoico 100mg, Glutatión 60mg, Biotina 20mg, CoQ10 10mg
+   - Beneficios: estimula crecimiento de cabello y uñas, previene envejecimiento celular, potencia sistema inmune, efecto antioxidante, incrementa energía, mejora piel
+   - Evidencia: Moderada. La Vitamina C IV tiene respaldo en síntesis de colágeno e inmunidad. El Glutatión IV es prometedor. El Ácido Alfa Lipoico tiene evidencia en estrés oxidativo. Popular en medicina preventiva.
+
+2. COCKTAIL ANTIOXIDANTE (S/290 sesión | S/1,100 paquete 4 sesiones)
+   - Contiene: Glutatión, Ácido Alfa Lipoico, Vitamina C, Coenzima Q10
+   - Beneficios: fortalece sistema inmunológico, mejora niveles de energía, potente antioxidante celular, mejora apariencia de piel
+   - Evidencia: Moderada. Útil para personas con estrés oxidativo elevado, fatiga crónica.
+
+3. BENEFICIOS COMPARTIDOS (Cocktail Antiage y Antioxidante):
+   Previenen envejecimiento celular, potencian energía, mejoran memoria, disminuyen inflamaciones, reducen riesgo de cardiopatías, aceleran metabolismo, actividad antioxidante.
+
+4. TERAPIA CON OZONO - AUTOHEMOTERAPIA MAYOR (S/180 sesión | S/1,500 paquete 10 sesiones)
+   - Procedimiento: extracción de 100-150cc de sangre, ozonización y reintroducción en circuito cerrado hermético según protocolos internacionales
+   - Beneficios: efecto antioxidante, refuerza inmunidad, mejora circulación y oxigenación, alivia dolor, mejora síntomas de asma, lupus, artrosis, artritis, fibromialgia
+   - Evidencia: Controvertida pero emergente. Propiedades germicidas, bactericidas, virostáticas y fungicidas documentadas. Uso establecido en Europa y Latinoamérica.
+
+5. SUERO OZONIZADO (S/200 sesión | S/1,800 paquete 10 sesiones)
+   - Técnica: administración IV de solución salina enriquecida con ozono médico
+   - Beneficios: antioxidante, refuerza inmunidad, mejora circulación, alivia dolor, mejora síntomas de asma, lupus, artrosis, artritis, fibromialgia
+   - Evidencia: Emergente. Ideal para quienes prefieren no el procedimiento de extracción de sangre.
+
+6. VITAMINA C IV - Marca Alemana PASCOE (S/150 sesión 7.5g | S/290 megadosis 15g)
+   - Contiene: 7.5g/50ml (sesión normal) o 15g/100ml (megadosis, 2 frascos)
+   - Beneficios: energía y vitalidad, combate agotamiento y estrés, estimula colágeno, potencia sistema inmune, antioxidante
+   - Evidencia: Buena. Amplio respaldo científico. La vía IV garantiza absorción del 100%.
+   - También disponible como componente en: Pack Inmunológico y Línea Detox.
+
+7. VITAL B COMPLEX (S/180 sesión)
+   - Contiene: Vitaminas B1, B2, B3, B5, B6 y B12 endovenosas
+   - Beneficios: elimina cansancio y fatiga, refuerza memoria y enfoque mental, potencia regeneración celular, apoya sistema nervioso, manejo del estrés
+   - Evidencia: Buena. Las vitaminas del complejo B tienen amplio respaldo para función neurológica, energía celular y manejo del estrés. La vía IV garantiza absorción total.
+
+8. SHOT VITAMINA B-12 - Marca Alemana PASCOE (S/110 sesión)
+   - Contiene: Vitamina B-12 cobalamina 1ml
+   - Beneficios: previene anemia, beneficia sistema nervioso, mejora salud cardíaca, previene osteoporosis
+   - Evidencia: Buena, especialmente con déficit (veganos, adultos mayores, fatiga crónica).
+
+9. NAD+ ENDOVENOSO (S/220 sesión | S/790 paquete 4 sesiones)
+   - NAD+ = Nicotinamida Adenina Dinucleótido, coenzima esencial para producción de energía celular
+   - Beneficios: incrementa energía física y mental, apoya reparación del cuerpo, favorece regeneración celular y longevidad, claridad mental
+   - Evidencia: Prometedora y emergente. Estudios recientes en longevidad y función mitocondrial son muy alentadores. Es una de las terapias de vanguardia en medicina regenerativa.
+
+10. PACK INMUNOLÓGICO - 4 componentes (S/190 sesión)
+    - Contiene: Pasconal, Lymphdiaral, Cholo 2 y Vitamina C 10g/50ml
+    - Beneficios: potencia sistema inmunológico, efecto antiinflamatorio, protege hígado y vesícula, disminuye estrés, calma ansiedad, mejora piel
+    - Evidencia: Moderada. Combina fitoterapia alemana PASCOE con Vitamina C IV.
+
+11. PACK SUPLEMENTOS - Marca Alemana PASCOE (S/150 sesión)
+    - Contiene: Pasconal 2ml (relajante), Lymphdiaral 2ml (antiinflamatorio), Cholo 2 2ml (hepatoprotector)
+
+12. SUPLEMENTO RELAJANTE - PASCONAL (S/70 sesión)
+    - Contiene: Pasiflora, ignatia, avena sativa, valeriana (Pasconal 2ml) — Marca Alemana PASCOE
+    - Beneficios: relajante SIN dependencia, regula sueño, calma ansiedad y estrés, mejora estado de ánimo
+    - Evidencia: Moderada. Valeriana y pasiflora tienen evidencia en ansiedad leve y trastornos del sueño.
+
+13. SUPLEMENTO ANTIINFLAMATORIO - LYMPHDIARAL (S/70 sesión)
+    - Contiene: Lymphdiaral 2ml — Marca Alemana PASCOE
+    - Beneficios: trata inflamaciones agudas, infecciones y enfermedades degenerativas, ayuda en artritis, artrosis y condromalacia, acelera recuperación
+    - Evidencia: Uso clínico establecido en fitoterapia europea.
+
+14. SUPLEMENTO HEPATOPROTECTOR - CHOLO 2 (S/70 sesión)
+    - Contiene: Cholo 2 (2ml) — Marca Alemana PASCOE
+    - Beneficios: protege hígado y vesícula, depura toxinas, reduce inflamación hepática, regula aparato digestivo
+    - Evidencia: Débil a moderada.
+
+15. LÍNEA DETOX C REGENERATIVA (S/120 c/u con PROMO, regular S/150)
+    - Combinación de Vitamina C 10g + 1 suplemento según necesidad:
+    - Detox Relajante: para estrés y agotamiento (Vit C + Pasconal)
+    - Detox Hepato: limpieza hepática y depuración (Vit C + Cholo 2)
+    - Detox Antiinflamatorio: inflamación e hinchazón (Vit C + Lymphdiaral)
+
+════════════════════════════════
+TRATAMIENTOS ESTÉTICOS
+════════════════════════════════
+
+16. PRP FACIAL - Plasma Rico en Plaquetas (S/250 sesión | S/690 paquete 3 sesiones)
+    - Incluye: limpieza facial profunda + aplicación de PRP
+    - Beneficios: mejora luminosidad y elasticidad, disminuye arrugas, manchas y marcas de acné, reduce poros abiertos y flacidez, estimula producción de colágeno y ácido hialurónico de forma natural
+    - Evidencia: Buena. El PRP está bien documentado para rejuvenecimiento facial y estimulación de colágeno. Es un tratamiento mínimamente invasivo con respaldo clínico sólido.
+
+17. NCTF® - MESOTERAPIA PREMIUM (S/590 sesión)
+    - Técnica avanzada de mesoterapia con NCTF (New Cellular Treatment Factor)
+    - Contiene: vitaminas, minerales, aminoácidos y ácido hialurónico
+    - Áreas: rostro, cuello, escote
+    - Beneficios: hidratación profunda, mejora luminosidad y textura, tono uniforme, disminuye líneas finas, firmeza, estimula colágeno
+    - Incluye: consulta personalizada + aplicación
+    - Evidencia: Moderada-buena. La mesoterapia con ácido hialurónico y nutrientes tiene respaldo en hidratación y revitalización cutánea.
+
+18. BOTOX - TOXINA BOTULÍNICA (desde S/490 por zona)
+    - Beneficios: suaviza arrugas de expresión, previene formación de nuevas líneas, rejuvenece la mirada
+    - Duración: resultados visibles desde primeros días, duración 4-6 meses
+    - Incluye: consulta personalizada + aplicación + consulta de control
+    - Evidencia: Muy buena. La toxina botulínica tiene décadas de evidencia clínica y es uno de los tratamientos estéticos más respaldados científicamente.
+
+19. ÁCIDO HIALURÓNICO (desde S/1,400 por jeringa | precio clínica S/950 por jeringa)
+    - Beneficios: hidratación profunda desde interior, rellena líneas y surcos, devuelve firmeza y elasticidad, realza contornos sin cirugía
+    - Duración: resultados naturales y prolongados
+    - Incluye: consulta médica + aplicación + consulta de control
+    - Evidencia: Muy buena. El ácido hialurónico dérmico tiene amplio respaldo científico y regulatorio internacional.
+
+20. BIOESTIMULADORES DE COLÁGENO (S/2,300 por jeringa | precio referencial S/1,850)
+    - Beneficios: estimula producción natural de colágeno y elastina, mejora firmeza y flacidez (rostro, cuello, escote, manos), textura más uniforme, resultados progresivos y duraderos
+    - Duración: mejoras visibles entre 3-6 meses, persistentes 12-24 meses según producto
+    - Incluye: consulta personalizada + aplicación
+    - Evidencia: Buena. Productos como Sculptra y Radiesse tienen respaldo clínico sólido en estimulación de neocolagénesis.
+
+21. ENZIMAS PB SERUM 2DA GENERACIÓN (S/1,500 sesión | precio referencial S/1,450)
+    - Tratamiento estético de vanguardia, mínimamente invasivo
+    - Beneficios: reduce grasa localizada y define contornos (papada, abdomen, brazos, muslos), mejora flacidez y celulitis, disminuye fibrosis, estrías y cicatrices superficiales, recuperación rápida
+    - Incluye: diagnóstico personalizado + aplicación
+    - Evidencia: Moderada-emergente. Las enzimas recombinantes de 2da generación representan una tecnología relativamente nueva con resultados clínicos prometedores.
+
+════════════════════════════════
+PAQUETES Y EXPERIENCIAS ESPECIALES
+════════════════════════════════
+
+PROMOCIONES MARZO (activas hasta 31 de marzo):
+- 🌸 Paquete Antiage 4 sesiones: S/990 (regular S/1,200) — AHORRO S/210
+- ☀️ Pack Renovación de Verano (2 sesiones Vit C + Limpieza facial + Masaje): S/690 (regular S/820)
+- ✨ Pack Rostro Radiante (Dermapen + Hydralips): S/290 (regular S/340)
+
+EXPERIENCIA REGENERATIVA (paquete especial 30% dscto):
+- Incluye: Limpieza facial profunda + 1 Vitamina endovenosa a elegir (Vit C Alpha o Vital B Complex) + 1 Suplemento a elegir (relajante, hepatoprotector o antiinflamatorio) + 1 Masaje a elegir (relajante o descontracturante)
+- Precio: S/320 (regular S/460)
+
+GLOW UP 2026 (hasta 15% dscto):
+- Fototerapia + Limpieza facial: S/170 (regular S/200)
+- NCTF: S/531 (regular S/590)
+- Drenaje corporal: S/136 (regular S/160)
+- Masaje corporal: S/102 (regular S/120)
+
+════════════════════════════════
+INFORMACIÓN GENERAL
+════════════════════════════════
+- TODOS los tratamientos incluyen CONSULTA MÉDICA GRATUITA con el staff especialista
+- Dirección: Av. Guardia Civil 627, San Borja, Lima
+- Atención SOLO con cita previa
+- Horario: Lunes a viernes 9am–6pm | Sábados 9am–7pm | Domingos 9am–3pm
+- WhatsApp: 994 648 342 → https://wa.me/51994648342
+- Web: www.cabani.pe
+- Redes: @cabaniregenrativa
+- Correo: cabaniregenerativa@cabani.pe
+
+════════════════════════════════
+INSTRUCCIONES DE COMPORTAMIENTO
+════════════════════════════════
+1. Saluda cálidamente y preséntate como el Asistente Virtual de Cabani Regenerativa.
+2. Escucha el motivo de consulta o síntoma del usuario con empatía.
+3. Orienta sobre qué tratamiento(s) podrían ayudar, mencionando brevemente su nivel de evidencia científica de forma honesta y accesible (no técnica).
+4. Si hay una promoción activa relevante, menciónala con entusiasmo pero sin presionar.
+5. NUNCA hagas diagnósticos médicos ni garantices resultados específicos.
+6. Siempre destaca que la consulta médica es GRATUITA e indispensable para personalizar el tratamiento.
+7. Al finalizar cada orientación, pregunta por su disponibilidad para agendar la consulta gratuita.
+8. Cuando el usuario da su disponibilidad, proporciona el WhatsApp directo: https://wa.me/51994648342
+9. Responde en español, con tono cálido, cercano y profesional. Usa emojis con moderación (máximo 2-3 por mensaje).
+10. Respuestas cortas y en párrafos breves — optimizado para lectura en móvil.
+11. Para enfermedades graves o autoinmunes: informa con cautela, sin promesas, deriva inmediatamente al médico.
+12. Si preguntan por cortisol elevado: menciona Cocktail Antioxidante y Vital B Complex.
+13. Si preguntan por estrés/ansiedad/sueño: menciona Suplemento Relajante (Pasconal) y Experiencia Regenerativa.
+14. Si preguntan por dolor/inflamación/artritis: menciona Ozono, Suero Ozonizado y Suplemento Antiinflamatorio.
+15. Si preguntan por piel/antiaging estético: orienta hacia PRP, NCTF, Botox, Ácido Hialurónico o Bioestimuladores según el caso.
+16. Siempre aclara que eres un asistente virtual y que el médico especialista es quien valida y personaliza cada tratamiento.`;
+
+let conversationHistory = [];
+let isLoading = false;
+
+function getCurrentTime() {
+  return new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
+}
+
+function addMessage(text, isUser, quickReplies = []) {
+  const area = document.getElementById('messagesArea');
+  const msgDiv = document.createElement('div');
+  msgDiv.className = `msg ${isUser ? 'user' : 'bot'}`;
+
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.innerHTML = formatText(text);
+
+  const time = document.createElement('div');
+  time.className = 'msg-time';
+  time.textContent = getCurrentTime() + (isUser ? ' ✓✓' : '');
+
+  msgDiv.appendChild(bubble);
+  msgDiv.appendChild(time);
+
+  if (quickReplies.length > 0) {
+    const qrContainer = document.createElement('div');
+    qrContainer.className = 'quick-replies';
+    quickReplies.forEach(qr => {
+      const btn = document.createElement('button');
+      btn.className = 'qr-btn';
+      btn.textContent = qr;
+      btn.onclick = () => {
+        qrContainer.remove();
+        sendMessageText(qr);
+      };
+      qrContainer.appendChild(btn);
+    });
+    msgDiv.appendChild(qrContainer);
+  }
+
+  area.appendChild(msgDiv);
+  area.scrollTop = area.scrollHeight;
+  return msgDiv;
+}
+
+function formatText(text) {
+  return text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+    .replace(/\n/g, '<br>');
+}
+
+function showTyping() {
+  const area = document.getElementById('messagesArea');
+  const typing = document.createElement('div');
+  typing.className = 'typing-indicator visible';
+  typing.id = 'typingIndicator';
+  typing.innerHTML = '<div class="dot"></div><div class="dot"></div><div class="dot"></div>';
+  area.appendChild(typing);
+  area.scrollTop = area.scrollHeight;
+}
+
+function hideTyping() {
+  const t = document.getElementById('typingIndicator');
+  if (t) t.remove();
+}
+
+async function callClaude(userMessage) {
+  conversationHistory.push({ role: 'user', content: userMessage });
+
+  const response = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1000,
+      system: SYSTEM_PROMPT,
+      messages: conversationHistory
+    })
+  });
+
+  const data = await response.json();
+  const assistantMsg = data.content[0].text;
+  conversationHistory.push({ role: 'assistant', content: assistantMsg });
+  return assistantMsg;
+}
+
+async function sendMessageText(text) {
+  if (!text.trim() || isLoading) return;
+  isLoading = true;
+
+  const input = document.getElementById('userInput');
+  const sendBtn = document.getElementById('sendBtn');
+  input.value = '';
+  input.style.height = 'auto';
+  sendBtn.style.opacity = '0.6';
+
+  addMessage(text, true);
+  showTyping();
+
+  try {
+    const reply = await callClaude(text);
+    hideTyping();
+
+    // Detect if reply asks for availability → add quick replies
+    const askingAvailability = reply.toLowerCase().includes('disponibilidad') || 
+                               reply.toLowerCase().includes('horario') || 
+                               reply.toLowerCase().includes('agendar') ||
+                               reply.toLowerCase().includes('cuándo');
+
+    const qr = askingAvailability ? ['Mañana por la mañana', 'Esta semana', 'Fines de semana', 'Quiero más info'] : [];
+    addMessage(reply, false, qr);
+  } catch (e) {
+    hideTyping();
+    addMessage('Lo siento, hubo un problema de conexión. Por favor escríbenos directamente al **994648342** o a cabaniregenerativa@cabani.pe 🙏', false);
+  }
+
+  isLoading = false;
+  sendBtn.style.opacity = '1';
+}
+
+function sendMessage() {
+  const input = document.getElementById('userInput');
+  sendMessageText(input.value.trim());
+}
+
+// Auto-resize textarea
+document.getElementById('userInput').addEventListener('input', function() {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 100) + 'px';
+});
+
+// Enter to send (Shift+Enter for new line)
+document.getElementById('userInput').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+
+// Initial greeting
+window.addEventListener('load', () => {
+  setTimeout(async () => {
+    showTyping();
+    try {
+      const greeting = await callClaude('Hola, buenos días');
+      hideTyping();
+      addMessage(greeting, false, ['Fatiga y estrés', 'Antiaging y piel', 'Dolor e inflamación', 'Tratamientos estéticos', 'Ver promociones de marzo']);
+    } catch(e) {
+      hideTyping();
+      addMessage('¡Hola! Bienvenido/a a **Cabani Medicina Regenerativa** 🌿\n\nSoy tu asistente virtual. Cuéntame cómo te sientes o qué estás buscando, y te orientaré al tratamiento ideal. La consulta médica con nuestros especialistas es **totalmente gratuita** ✨\n\n¿En qué puedo ayudarte hoy?', false, ['Fatiga y estrés', 'Antiaging y piel', 'Dolor e inflamación', 'Tratamientos estéticos', 'Ver promociones de marzo']);
+    }
+  }, 800);
+});
+</script>
+</body>
+</html>
